@@ -2,7 +2,7 @@
 // keine Knöpfe, die nur eine Fehlermeldung brächten. Außerdem: das Teilen-Menü.
 import { expect, test } from '@playwright/test'
 import { ui } from '@psst/contract/de'
-import { createGroup, openSettings } from './helpers.ts'
+import { createGroup, openProfile, openSettings } from './helpers.ts'
 
 test('Archivierte Gruppe: ansehen ja, ändern nein', async ({ page }) => {
   await createGroup(page, 'Archiv Test', 'Anna')
@@ -61,8 +61,16 @@ test('Archivierte Gruppe: ansehen ja, ändern nein', async ({ page }) => {
   await page.goto(groupUrl)
   await expect(page.getByText(ui.round.archived)).toBeVisible()
   await expect(page.getByRole('button', { name: ui.group.addPerson })).toHaveCount(0)
+  // Einladen geht weiter, nur jemanden anlegen nicht.
+  await page.getByRole('button', { name: ui.group.invite, exact: true }).click()
+  await expect(page.getByRole('button', { name: ui.group.copyLink })).toBeVisible()
+  await expect(page.getByRole('textbox')).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await openSettings(page)
   await expect(page.getByRole('button', { name: ui.settings.leave })).toBeVisible()
+  await expect(page.getByRole('textbox')).toHaveCount(0)
+  await openProfile(page)
+  await expect(page.getByRole('link', { name: ui.profile.notYou('Anna') })).toBeVisible()
   await expect(page.getByRole('textbox')).toHaveCount(0)
 
   // Wieder geöffnet sind die Knöpfe zurück.
@@ -77,8 +85,8 @@ test('Teilen abgebrochen: keine Fehlermeldung', async ({ page }) => {
     navigator.share = () => Promise.reject(new DOMException('', names.shift()))
   })
   await createGroup(page, 'Teilen Test', 'Anna')
-  await openSettings(page)
-  const share = page.getByRole('button', { name: ui.settings.share, exact: true })
+  await page.getByRole('button', { name: ui.group.invite, exact: true }).click()
+  const share = page.getByRole('button', { name: ui.group.share, exact: true })
 
   await share.click()
   await page.waitForTimeout(500)

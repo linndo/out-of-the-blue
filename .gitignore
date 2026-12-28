@@ -6,6 +6,7 @@ coverage/
 .env.*
 !.env.example
 apps/web/dist-e2e/
+apps/web/dist-lan/
 apps/web/test-results/
 apps/web/playwright-report/
 apps/api/storage/

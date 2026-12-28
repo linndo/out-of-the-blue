@@ -1,9 +1,10 @@
 import type { Idea } from '@psst/contract'
 import { relativeTime, ui } from '@psst/contract/de'
+import { Link } from '@tanstack/react-router'
 import { errorText } from '../api/client.ts'
 import { useIdeaAction, useTrash } from '../api/queries.ts'
 import { useToast } from '../components/Toast.tsx'
-import { Button, ErrorNote, Spinner } from '../components/ui.tsx'
+import { BackIcon, Button, backLink, ErrorNote, Spinner } from '../components/ui.tsx'
 import { useGroupContext } from './GroupLayout.tsx'
 
 export function TrashPage() {
@@ -15,7 +16,11 @@ export function TrashPage() {
   }
   const { items, retentionDays } = query.data
   return (
-    <div className="flex flex-col gap-4 px-5 pb-10 pt-10">
+    <div className="flex flex-col gap-4 px-5 pb-10 pt-6">
+      <Link to="/g/$groupId/einstellungen" params={{ groupId: group.id }} className={backLink}>
+        <BackIcon />
+        {ui.group.navSettings}
+      </Link>
       <h2 className="font-display text-[32px] leading-none">{ui.trash.title}</h2>
       <p className="text-muted">{ui.trash.hint(retentionDays)}</p>
       {items.length === 0 ? (

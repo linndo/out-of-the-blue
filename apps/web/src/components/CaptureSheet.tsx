@@ -11,11 +11,12 @@ import { api, unwrap } from '../api/client.ts'
 import { fetchLinkPreview, imageUrl } from '../api/images.ts'
 import { saveEntry, useOutbox } from '../api/outbox.ts'
 import { keys } from '../api/queries.ts'
+import { newId } from '../lib/browser.ts'
 import { extractUrl, hostOf } from '../lib/links.ts'
 import { tagLetter } from '../lib/names.ts'
 import { PhotoUnreadable, resizePhoto } from '../lib/photo.ts'
 import { similar } from '../lib/similar.ts'
-import { recentRecipients, rememberRecipients } from '../lib/storage.ts'
+import { recentRecipients, rememberLastGroup, rememberRecipients } from '../lib/storage.ts'
 import { splitText } from '../lib/text.ts'
 import { ribbonColor, useDark } from '../lib/theme.ts'
 import { Gift } from './Gift.tsx'
@@ -36,11 +37,16 @@ type Preview = { url: string; data: LinkPreview | null; loading: boolean }
 
 export function CaptureSheet({
   group,
+  choices,
+  onChoose,
   isOpen,
   onOpenChange,
   defaults,
 }: {
   group: GroupDetail
+  /** Gruppen zur Auswahl, wenn das Blatt außerhalb einer Gruppe aufgeht. */
+  choices: { id: string; name: string }[]
+  onChoose: (groupId: string) => void
   isOpen: boolean
   onOpenChange: (open: boolean) => void
   defaults: CaptureDefaults
@@ -49,7 +55,7 @@ export function CaptureSheet({
   const toast = useToast()
   const navigate = useNavigate()
   const [text, setText] = useState('')
-  const [selected, setSelected] = useState<string[]>([])
+  const [picked, setPicked] = useState<string[]>([])
   const [kind, setKind] = useState<IdeaKind>('idea')
   const [showLink, setShowLink] = useState(false)
   const [url, setUrl] = useState('')
@@ -63,7 +69,7 @@ export function CaptureSheet({
   useEffect(() => {
     if (!isOpen) return
     setText(defaults.text ?? '')
-    setSelected(defaults.recipientIds ?? [])
+    setPicked(defaults.recipientIds ?? [])
     setKind(defaults.kind ?? 'idea')
     setShowLink(false)
     setUrl('')
@@ -113,7 +119,10 @@ export function CaptureSheet({
     return [...others].sort((a, b) => rank(a.id) - rank(b.id) || a.colorIndex - b.colorIndex)
   }, [group, isOpen])
 
-  const names = people.filter((p) => selected.includes(p.id)).map((p) => p.name)
+  // Nach einem Wechsel der Gruppe zählt nur, wer in dieser Gruppe ist.
+  const chosen = people.filter((p) => picked.includes(p.id))
+  const selected = chosen.map((p) => p.id)
+  const names = chosen.map((p) => p.name)
   // Steht die Adresse noch am Ende des Texts, gilt sie beim Speichern als Link.
   const late = cleanUrl ? null : extractUrl(text)
   const lateUrl = late?.url ? validHttpUrl(late.url) : null
@@ -154,7 +163,7 @@ export function CaptureSheet({
     setError(null)
     setSaving(true)
     const result = await saveEntry({
-      id: crypto.randomUUID(),
+      id: newId(),
       groupId: group.id,
       memberId: group.me.id,
       body: {
@@ -166,7 +175,7 @@ export function CaptureSheet({
         ...(defaults.occasionId ? { occasionId: defaults.occasionId } : {}),
       },
       photo: photo?.blob ?? null,
-      photoId: photo ? crypto.randomUUID() : null,
+      photoId: photo ? newId() : null,
       imageId: photo ? null : (preview?.data?.image?.id ?? null),
       recipientNames: names,
     })
@@ -176,6 +185,7 @@ export function CaptureSheet({
       return
     }
     rememberRecipients(group.id, selected)
+    rememberLastGroup(group.id)
     onOpenChange(false)
     if (result.status === 'queued') {
       toast.show(ui.capture.savedOffline(names))
@@ -253,6 +263,15 @@ export function CaptureSheet({
           </div>
         ) : null}
 
+        {choices.length > 1 ? (
+          <Segmented
+            label={ui.capture.whichGroup}
+            value={group.id}
+            onChange={onChoose}
+            options={choices.map((g) => ({ id: g.id, label: g.name }))}
+          />
+        ) : null}
+
         {people.length === 0 ? (
           <p className="text-muted">{ui.capture.noOthers}</p>
         ) : (
@@ -260,7 +279,7 @@ export function CaptureSheet({
             aria-label={ui.capture.forWhom}
             selectionMode="multiple"
             selectedKeys={selected}
-            onSelectionChange={(k) => setSelected([...k].map(String))}
+            onSelectionChange={(k) => setPicked([...k].map(String))}
             className="-mx-5 flex gap-1 overflow-x-auto px-5 pb-1"
           >
             {people.map((p) => (

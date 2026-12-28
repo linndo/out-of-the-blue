@@ -74,6 +74,11 @@ export function applyGroupColor(color: GroupColor | null) {
   meta?.setAttribute('content', groupHex(color ?? 'raspberry', isDark()))
 }
 
+/** Farbe, die gerade gilt; null ohne Gruppe. */
+export function currentGroupColor(): GroupColor | null {
+  return (document.documentElement.dataset.color as GroupColor | undefined) ?? null
+}
+
 // ---------- Hell und dunkel ----------
 
 export type ThemeSetting = 'system' | 'light' | 'dark'

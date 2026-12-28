@@ -1,13 +1,15 @@
+// „Person hinzufügen“: einladen per Link oder, für Leute ohne eigenes Gerät,
+// gleich hier anlegen. Archivierte Gruppen bieten nur das Einladen an.
 import { type GroupDetail, LIMITS, type Member } from '@psst/contract'
 import { ui } from '@psst/contract/de'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { api, errorText, unwrap } from '../api/client.ts'
 import { keys } from '../api/queries.ts'
+import { InviteLink } from '../components/InviteLink.tsx'
 import { useToast } from '../components/Toast.tsx'
-import { BirthdayFields, Button, Field, Sheet } from '../components/ui.tsx'
+import { BirthdayFields, Button, Field, Section, Sheet } from '../components/ui.tsx'
 
-/** Weitere Person anlegen, etwa Kinder oder Großeltern ohne Gerät. */
 export function AddPersonSheet({
   group,
   isOpen,
@@ -17,6 +19,21 @@ export function AddPersonSheet({
   isOpen: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  return (
+    <Sheet isOpen={isOpen} onOpenChange={onOpenChange} title={ui.group.addPersonTitle}>
+      <Section title={ui.group.invite}>
+        <InviteLink group={group} />
+      </Section>
+      {group.archivedAt === null ? (
+        <Section title={ui.group.withoutDevice}>
+          <AddPersonForm group={group} onAdded={() => onOpenChange(false)} />
+        </Section>
+      ) : null}
+    </Sheet>
+  )
+}
+
+function AddPersonForm({ group, onAdded }: { group: GroupDetail; onAdded: () => void }) {
   const qc = useQueryClient()
   const toast = useToast()
   const [name, setName] = useState('')
@@ -24,15 +41,6 @@ export function AddPersonSheet({
   const [month, setMonth] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    if (isOpen) {
-      setName('')
-      setDay(null)
-      setMonth(null)
-      setError(null)
-    }
-  }, [isOpen])
 
   async function submit() {
     if (!name.trim() || busy) return
@@ -46,7 +54,7 @@ export function AddPersonSheet({
         }),
       )
       await qc.invalidateQueries({ queryKey: keys.group(group.id) })
-      onOpenChange(false)
+      onAdded()
       toast.show(ui.group.joined([member.name]))
     } catch (err) {
       setError(errorText(err))
@@ -56,39 +64,31 @@ export function AddPersonSheet({
   }
 
   return (
-    <Sheet isOpen={isOpen} onOpenChange={onOpenChange} title={ui.group.addPersonTitle}>
-      <form
-        className="flex flex-col gap-5"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void submit()
+    <form
+      className="flex flex-col gap-5"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void submit()
+      }}
+    >
+      <p className="text-ink">{ui.group.withoutDeviceHint}</p>
+      <Field label={ui.common.name} value={name} onChange={setName} maxLength={LIMITS.memberName} />
+      <BirthdayFields
+        day={day}
+        month={month}
+        onChange={(d, m) => {
+          setDay(d)
+          setMonth(m)
         }}
-      >
-        <p className="text-muted">{ui.group.addPersonHint}</p>
-        <Field
-          label={ui.common.name}
-          value={name}
-          onChange={setName}
-          autoFocus
-          maxLength={LIMITS.memberName}
-        />
-        <BirthdayFields
-          day={day}
-          month={month}
-          onChange={(d, m) => {
-            setDay(d)
-            setMonth(m)
-          }}
-        />
-        {error ? (
-          <p role="alert" className="font-semibold text-veto">
-            {error}
-          </p>
-        ) : null}
-        <Button type="submit" size="lg" isDisabled={!name.trim() || busy}>
-          {ui.group.addPersonSubmit}
-        </Button>
-      </form>
-    </Sheet>
+      />
+      {error ? (
+        <p role="alert" className="font-semibold text-veto">
+          {error}
+        </p>
+      ) : null}
+      <Button type="submit" size="lg" isDisabled={!name.trim() || busy}>
+        {ui.group.addPersonSubmit}
+      </Button>
+    </form>
   )
 }

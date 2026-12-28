@@ -338,3 +338,39 @@ Kleine Entscheidungen, die die Spezifikation offen lässt. Neueste unten.
     zur Vorliebe wird.
 83. **Link-Vorschauen** löscht das Aufräumen nach sieben Tagen. So lange
     gelten sie; danach fragt die App die Seite ohnehin neu ab.
+
+## Test im WLAN
+
+84. **`pnpm lan`** macht die gebaute App für Geräte im selben Netz erreichbar
+    (Web 4200, API 3200, dieselbe Datenbank wie `pnpm dev`). Ohne HTTPS
+    sperren Browser einige Funktionen: Für IDs und das Kopieren gibt es
+    Ausweichwege (`lib/browser.ts`). Teilen-Menü, Symbol auf dem
+    Startbildschirm als App und Öffnen ohne Netz gehen erst mit HTTPS.
+
+## Neue Menüführung
+
+Anlass war der erste Test auf dem Handy: Einladen war in der Gruppe nicht zu
+finden, und aus der Gruppe führte kein Weg zu den anderen Gruppen.
+
+85. **Untere Leiste „Start · Plus · Profil“** auf jeder Seite, auch in der
+    Gruppe. Sie ersetzt „Gruppe · Plus · Anlässe“ (15, 65) und weicht damit
+    vom Entwurf ab. In archivierten Gruppen und ohne Gruppe fehlt das Plus.
+86. **Die App öffnet auf „Start“** mit allen eigenen Gruppen. Der Sprung in
+    die zuletzt benutzte Gruppe entfällt. Damit es bei drei Tippern bleibt,
+    geht das Plus auch dort; die zuletzt benutzte Gruppe ist vorgewählt. Die
+    Liste der Gruppen merkt sich das Gerät, damit Start ohne Netz öffnet.
+87. **Der Kopf der Gruppe ist auf allen Seiten gleich hoch**, mit den Reitern
+    „Personen · Anlässe · Einstellungen“. Das Muster liegt nur noch in einem
+    Streifen oben, statt zusätzlich unten und rechts. Kopf und Leiste nutzen
+    auch die Seiten außerhalb der Gruppe.
+88. **„Einladen“ steht immer im Kopf der Gruppe.** Der Knopf und das
+    Päckchen „Person hinzufügen“ öffnen dasselbe Blatt: zuerst Link und Code,
+    darunter das Anlegen ohne eigenes Gerät. „Code erneuern“ steht ebenfalls
+    dort, nicht mehr in den Einstellungen.
+89. **Eigene Seite „Profil“** (`/profil`) mit Name, Geburtstag,
+    Profilwechsel, Konto, Darstellung und Installation. Profile gelten weiter
+    je Gruppe: Wer in mehreren ist, wählt oben die Gruppe. Das eigene Päckchen
+    führt hierher. Die Einstellungen enthalten nur noch, was die Gruppe
+    betrifft.
+90. **Zurück geht immer eine Ebene höher** und nennt das Ziel („‹ Personen“,
+    „‹ Ben“), statt dem Verlauf des Browsers zu folgen.

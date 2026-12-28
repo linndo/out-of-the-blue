@@ -65,8 +65,8 @@ müssen gleich sein. Neue Endpunkte sind so automatisch dabei.
 
 Der Einstieg kommt ohne Konto aus und bleibt bewusst einfach:
 
-- Ohne Gruppe zeigt die Startseite „Gruppe gründen“ und „Einladungscode
-  eingeben“.
+- Die App öffnet auf „Start“. Dort stehen alle Gruppen, bei denen man dabei
+  ist, dazu „Gruppe gründen“ und „Einladungscode eingeben“.
 - Beim ersten Öffnen bekommt das Gerät im Hintergrund eine Gast-Anmeldung
   (Better Auth, Plugin anonymous). Sie gilt ein Jahr ab der letzten Nutzung,
   weil viele nur ein paar Mal im Jahr vorbeischauen.
@@ -78,7 +78,7 @@ Der Einstieg kommt ohne Konto aus und bleibt bewusst einfach:
   je Gruppe mit einem Profil. Mehrere Geräte dürfen dasselbe Profil nutzen.
 - Nutzt schon ein anderes Gerät das Profil, fragt die App einmal nach: „Bist
   du wirklich Anna?“ Danach lässt sie den Zugang zu. Das ist so gewollt.
-- Wechseln geht in den Einstellungen: „Nicht Anna? Profil wechseln“.
+- Wechseln geht im Profil: „Nicht Anna? Profil wechseln“.
 
 Ab Etappe 4 gibt es zusätzlich ein Konto:
 
@@ -153,8 +153,9 @@ Weitere Regeln:
 
 ## 6. Schnelles Festhalten, der wichtigste Ablauf
 
-- Ein großer Plus-Knopf ist auf jeder Seite einer Gruppe erreichbar. Er
-  öffnet „Was ist dir aufgefallen?“ mit dem Cursor im Textfeld.
+- Ein großer Plus-Knopf ist auf jeder Seite erreichbar. Er öffnet „Was ist
+  dir aufgefallen?“ mit dem Cursor im Textfeld. Außerhalb einer Gruppe ist
+  die zuletzt benutzte vorgewählt, andere lassen sich antippen.
 - Personen erscheinen als Päckchen, zuletzt benutzte zuerst. Antippen wählt
   aus, noch einmal antippen wählt ab, mehrere sind erlaubt. Auf der Seite
   einer Person ist diese schon ausgewählt.
@@ -320,7 +321,11 @@ Entwürfe in [entwuerfe/](entwuerfe).
   Anfangsbuchstaben.
 - Das eigene Päckchen ist weiß mit farbiger Kontur, kreuzweise verschnürt
   und trägt „Du“. Darunter steht „Deins, bleibt zu“. Beim Antippen wackelt
-  es kurz und öffnet die eigenen Einstellungen.
+  es kurz und öffnet das eigene Profil.
+- Alles behält seinen Platz. Die untere Leiste ist auf jeder Seite gleich:
+  Start · Plus · Profil. Der Kopf einer Gruppe ist auf allen ihren Seiten
+  gleich: Name, Knopf „Einladen“, nächster Anlass und die Reiter Personen,
+  Anlässe, Einstellungen. Unterseiten haben oben links einen Weg zurück.
 - Farbe und Muster haben getrennte Aufgaben. Die Farbe kommt von der Gruppe
   (Kopfbereich, Knöpfe, Päckchen). Das Muster im Kopfbereich kommt vom
   nächsten Anlass: Konfetti beim Geburtstag, Sterne beim Wichteln,

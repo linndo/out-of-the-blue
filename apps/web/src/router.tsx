@@ -1,23 +1,23 @@
-import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
 import { safeNext } from './lib/paths.ts'
 import { AccountPage } from './routes/AccountPage.tsx'
+import { AppLayout } from './routes/AppLayout.tsx'
 import { GroupHome, GroupLayout } from './routes/GroupLayout.tsx'
 import { IdeaPage } from './routes/IdeaPage.tsx'
 import { InvitePage } from './routes/InvitePage.tsx'
 import { OccasionPage } from './routes/OccasionPage.tsx'
 import { OccasionsPage } from './routes/OccasionsPage.tsx'
 import { PersonPage } from './routes/PersonPage.tsx'
+import { ProfilePage } from './routes/ProfilePage.tsx'
 import { SettingsPage } from './routes/SettingsPage.tsx'
 import { EnterCodePage, NewGroupPage, StartPage } from './routes/StartPages.tsx'
 import { TrashPage } from './routes/TrashPage.tsx'
 
-const rootRoute = createRootRoute({ component: () => <Outlet /> })
+const rootRoute = createRootRoute({ component: AppLayout })
 
 const startRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  validateSearch: (s: Record<string, unknown>): { all?: true } =>
-    s.all === true || s.all === 'true' ? { all: true } : {},
   component: StartPage,
 })
 
@@ -40,6 +40,17 @@ const accountRoute = createRoute({
     return next ? { next } : {}
   },
   component: AccountPage,
+})
+
+const profileRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/profil',
+  // `sichern`: zurück vom Anmelden, gleich nach „Profil sichern“ fragen.
+  validateSearch: (s: Record<string, unknown>): { gruppe?: string; sichern?: true } => ({
+    ...(typeof s.gruppe === 'string' ? { gruppe: s.gruppe } : {}),
+    ...(s.sichern === true || s.sichern === 'true' ? { sichern: true } : {}),
+  }),
+  component: ProfilePage,
 })
 
 const inviteRoute = createRoute({
@@ -90,9 +101,6 @@ const occasionRoute = createRoute({
 const settingsRoute = createRoute({
   getParentRoute: () => groupRoute,
   path: '/einstellungen',
-  // Zurück vom Anmelden: gleich nach „Profil sichern“ fragen.
-  validateSearch: (s: Record<string, unknown>): { sichern?: true } =>
-    s.sichern === true || s.sichern === 'true' ? { sichern: true } : {},
   component: SettingsPage,
 })
 
@@ -100,6 +108,7 @@ const routeTree = rootRoute.addChildren([
   startRoute,
   newGroupRoute,
   codeRoute,
+  profileRoute,
   accountRoute,
   inviteRoute,
   groupRoute.addChildren([

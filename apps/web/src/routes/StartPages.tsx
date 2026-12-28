@@ -2,114 +2,113 @@ import type { GroupColor, GroupMode } from '@psst/contract'
 import { berlinToday, INVITE_ALPHABET, LIMITS } from '@psst/contract'
 import { ui } from '@psst/contract/de'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { Link, useNavigate, useRouter } from '@tanstack/react-router'
+import { type ReactNode, useEffect, useState } from 'react'
 import { Button as AriaButton } from 'react-aria-components'
 import { api, errorText, unwrap } from '../api/client.ts'
 import { keys, useAccount, useGroups } from '../api/queries.ts'
 import { Gift } from '../components/Gift.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import {
   BackIcon,
   Button,
+  backLink,
+  cx,
   DateField,
   ErrorNote,
   Field,
   Segmented,
   Spinner,
+  textLink,
 } from '../components/ui.tsx'
-import { lastGroup } from '../lib/storage.ts'
 import { parsePrice } from '../lib/text.ts'
 import { applyGroupColor, groupHex, swatchRibbon, useDark } from '../lib/theme.ts'
 import { ColorPicker } from './SettingsPage.tsx'
 
-let redirectedOnce = false
-
+/**
+ * Seite außerhalb einer Gruppe, mit demselben Kopf wie in der Gruppe.
+ * `columns`: am Computer zwei Spalten, wie dort.
+ */
 export function PageShell({
-  children,
+  title,
+  subtitle,
+  color,
   back,
-  backTo,
+  columns = false,
+  children,
 }: {
-  children: React.ReactNode
-  back?: boolean
-  /** Pfad statt der Startseite. */
-  backTo?: string | undefined
+  title: string
+  subtitle?: string | undefined
+  color?: GroupColor | undefined
+  /** Pfad für „Zurück“. */
+  back?: string
+  columns?: boolean
+  children: ReactNode
 }) {
   const router = useRouter()
-  useEffect(() => applyGroupColor(null), [])
-  const backClass =
-    '-ml-2 inline-flex min-h-11 w-fit items-center gap-1 rounded-chip pr-3 font-semibold text-ink'
+  useEffect(() => applyGroupColor(color ?? null), [color])
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-5 pb-10 pt-6">
-      {backTo ? (
-        <AriaButton className={backClass} onPress={() => router.history.push(backTo)}>
-          <BackIcon />
-          {ui.common.back}
-        </AriaButton>
-      ) : back ? (
-        <Link to="/" search={{ all: true }} className={backClass}>
-          <BackIcon />
-          {ui.common.back}
-        </Link>
-      ) : null}
-      {children}
-    </div>
+    <>
+      <PageHeader title={title} subtitle={subtitle} color={color ?? 'raspberry'} />
+      <main className="mx-auto w-full max-w-6xl px-5 pt-6 lg:px-6">
+        {back ? (
+          <AriaButton className={cx(backLink, 'mb-2')} onPress={() => router.history.push(back)}>
+            <BackIcon />
+            {ui.common.back}
+          </AriaButton>
+        ) : null}
+        <div
+          className={
+            columns
+              ? 'grid gap-10 pt-4 lg:grid-cols-[minmax(340px,420px)_1fr] lg:gap-16'
+              : cx('flex max-w-md flex-col gap-6', !back && 'pt-4')
+          }
+        >
+          {children}
+        </div>
+      </main>
+    </>
   )
 }
 
+const bigLink =
+  'flex min-h-14 items-center justify-center rounded-button px-6 text-lg font-semibold'
+
+/** Start: alle eigenen Gruppen. Hier öffnet die App. */
 export function StartPage() {
   const query = useGroups()
   const account = useAccount().data
-  const navigate = useNavigate()
-  const search = useSearch({ from: '/' })
   const dark = useDark()
-
-  // Beim Öffnen der App direkt in die zuletzt benutzte Gruppe.
-  useEffect(() => {
-    if (redirectedOnce || search.all || !query.data) return
-    redirectedOnce = true
-    const last = lastGroup()
-    const target =
-      query.data.find((g) => g.id === last) ?? (query.data.length === 1 ? query.data[0] : null)
-    if (target) void navigate({ to: '/g/$groupId', params: { groupId: target.id }, replace: true })
-  }, [query.data, navigate, search.all])
+  const groups = query.data ?? []
+  const some = groups.length > 0
 
   return (
-    <PageShell>
-      <div className="flex flex-col items-start gap-3 pt-10">
-        <Gift
-          color={groupHex('raspberry', dark)}
-          ribbon={swatchRibbon('raspberry', dark)}
-          size={88}
-        />
-        <h1 className="font-display text-[52px] leading-none text-ink">{ui.appName}</h1>
-        <p className="text-lg text-ink">{ui.start.tagline}</p>
-      </div>
-
-      {query.isPending ? <Spinner /> : null}
-      {query.error ? <ErrorNote error={query.error} onRetry={() => void query.refetch()} /> : null}
-
-      {query.data && query.data.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-[15px] font-bold uppercase tracking-wide text-muted">
+    <PageShell title={ui.appName} subtitle={ui.start.tagline} columns>
+      {some ? (
+        <section aria-labelledby="groups">
+          <h2 id="groups" className="mb-2 text-[15px] font-bold uppercase tracking-wide text-muted">
             {ui.start.yourGroups}
           </h2>
           <ul className="rounded-field bg-surface px-4">
-            {query.data.map((g) => (
+            {groups.map((g) => (
               <li key={g.id} className="border-b-2 border-line last:border-b-0">
                 <Link
                   to="/g/$groupId"
                   params={{ groupId: g.id }}
-                  className="flex min-h-16 items-center gap-3 py-2"
+                  className="flex min-h-20 items-center gap-4 py-3"
                 >
                   <Gift
                     color={groupHex(g.color, dark)}
                     ribbon={swatchRibbon(g.color, dark)}
-                    size={44}
+                    size={52}
                   />
-                  <span>
-                    <span className="block text-[17px] font-bold text-ink">{g.name}</span>
+                  <span className="min-w-0">
+                    <span className="block break-words text-[19px] font-bold leading-tight text-ink">
+                      {g.name}
+                    </span>
                     <span className="block text-[15px] text-muted">
                       {ui.start.asName(g.me.name)}
+                      {g.archivedAt ? ` · ${ui.start.archived}` : null}
                     </span>
                   </span>
                 </Link>
@@ -117,27 +116,38 @@ export function StartPage() {
             ))}
           </ul>
         </section>
-      ) : null}
+      ) : (
+        <div>
+          {query.isPending ? <Spinner /> : null}
+          {query.error ? (
+            <ErrorNote error={query.error} onRetry={() => void query.refetch()} />
+          ) : null}
+          {query.data ? (
+            <Gift
+              color={groupHex('raspberry', dark)}
+              ribbon={swatchRibbon('raspberry', dark)}
+              size={132}
+              className="mx-auto lg:mx-0"
+            />
+          ) : null}
+        </div>
+      )}
 
-      <div className="mt-auto flex flex-col gap-3">
+      <div className="flex max-w-md flex-col gap-3">
         <Link
           to="/neu"
-          className="flex min-h-14 items-center justify-center rounded-button bg-brand px-6 text-lg font-semibold text-on-brand"
+          className={cx(bigLink, some ? 'bg-soft text-ink' : 'bg-brand text-on-brand')}
         >
           {ui.start.createGroup}
         </Link>
-        <Link
-          to="/code"
-          className="flex min-h-14 items-center justify-center rounded-button bg-soft px-6 text-lg font-semibold text-ink"
-        >
+        <Link to="/code" className={cx(bigLink, 'bg-soft text-ink')}>
           {ui.start.enterCode}
         </Link>
-        <Link
-          to="/konto"
-          className="flex min-h-12 items-center justify-center font-semibold text-brand-ink underline underline-offset-4"
-        >
-          {account?.email ? ui.start.account : ui.start.signIn}
-        </Link>
+        {!some && account?.email === null ? (
+          <Link to="/konto" className={cx(textLink, 'self-center')}>
+            {ui.start.signIn}
+          </Link>
+        ) : null}
       </div>
     </PageShell>
   )
@@ -156,16 +166,11 @@ export function NewGroupPage() {
   const [busy, setBusy] = useState(false)
   const today = berlinToday()
 
-  useEffect(() => {
-    document.documentElement.dataset.color = color
-  }, [color])
-
   const santa = mode === 'secret_santa'
   const valid = name.trim() && myName.trim() && (!santa || roundDate)
 
   return (
-    <PageShell back>
-      <h1 className="font-display text-[36px] leading-none">{ui.newGroup.title}</h1>
+    <PageShell title={ui.newGroup.title} color={color} back="/">
       <form
         className="flex flex-col gap-6"
         onSubmit={async (e) => {
@@ -275,8 +280,7 @@ export function EnterCodePage() {
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
   return (
-    <PageShell back>
-      <h1 className="font-display text-[36px] leading-none">{ui.enterCode.title}</h1>
+    <PageShell title={ui.enterCode.title} back="/">
       <form
         className="flex flex-col gap-5"
         onSubmit={(e) => {

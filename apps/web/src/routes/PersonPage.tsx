@@ -5,7 +5,7 @@ import { discardEntry, type OutboxEntry, useOutbox } from '../api/outbox.ts'
 import { useMemberIdeas } from '../api/queries.ts'
 import { Gift } from '../components/Gift.tsx'
 import { IdeaRow } from '../components/IdeaRow.tsx'
-import { Button, ErrorNote, Spinner } from '../components/ui.tsx'
+import { BackIcon, Button, backLink, cx, ErrorNote, Spinner } from '../components/ui.tsx'
 import { tagLetter } from '../lib/names.ts'
 import { ribbonColor, useDark } from '../lib/theme.ts'
 import { useGroupContext } from './GroupLayout.tsx'
@@ -29,7 +29,7 @@ export function PersonPage() {
       )
     }
     return (
-      <div className="flex flex-col gap-8 px-5 pb-10 pt-10">
+      <div className="flex flex-col gap-8 px-5 pb-10 pt-6 lg:pt-10">
         <PersonHead member={known} />
         <PendingList entries={pending} />
         {query.error ? (
@@ -43,7 +43,7 @@ export function PersonPage() {
     preferences.length === 0 && ideas.length === 0 && given.length === 0 && pending.length === 0
 
   return (
-    <div className="flex flex-col gap-8 px-5 pb-10 pt-10">
+    <div className="flex flex-col gap-8 px-5 pb-10 pt-6 lg:pt-10">
       <PersonHead member={member} />
       {pending.length > 0 ? <PendingList entries={pending} /> : null}
 
@@ -142,20 +142,27 @@ function PersonHead({ member }: { member: Member }) {
   const { group } = useGroupContext()
   const dark = useDark()
   return (
-    <div className="flex items-center gap-4">
-      <Gift
-        color="var(--c-brand)"
-        ribbon={ribbonColor(group.color, member.colorIndex, dark)}
-        letter={tagLetter(member.name)}
-        size={76}
-      />
-      <div className="min-w-0">
-        <h2 className="font-display text-[32px] leading-none text-ink">{member.name}</h2>
-        {member.birthDay && member.birthMonth ? (
-          <p className="mt-1 text-muted">
-            {ui.person.birthday(member.birthDay, member.birthMonth)}
-          </p>
-        ) : null}
+    <div className="flex flex-col gap-2">
+      {/* Am Computer stehen alle Personen daneben. */}
+      <Link to="/g/$groupId" params={{ groupId: group.id }} className={cx(backLink, 'lg:hidden')}>
+        <BackIcon />
+        {ui.group.navPeople}
+      </Link>
+      <div className="flex items-center gap-4">
+        <Gift
+          color="var(--c-brand)"
+          ribbon={ribbonColor(group.color, member.colorIndex, dark)}
+          letter={tagLetter(member.name)}
+          size={76}
+        />
+        <div className="min-w-0">
+          <h2 className="font-display text-[32px] leading-none text-ink">{member.name}</h2>
+          {member.birthDay && member.birthMonth ? (
+            <p className="mt-1 text-muted">
+              {ui.person.birthday(member.birthDay, member.birthMonth)}
+            </p>
+          ) : null}
+        </div>
       </div>
     </div>
   )

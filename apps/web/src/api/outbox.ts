@@ -8,7 +8,9 @@
 // Anfrage doppelt an (Antwort verloren, zwei Versuche gleichzeitig), legt das
 // Backend nichts doppelt an.
 import type { CreateIdeaBody, Idea } from '@psst/contract'
+import { ui } from '@psst/contract/de'
 import { useSyncExternalStore } from 'react'
+import { newId } from '../lib/browser.ts'
 import { outboxStore } from '../lib/idb.ts'
 import { cachedGroup } from '../lib/storage.ts'
 import { ApiError, api, errorText, unwrap } from './client.ts'
@@ -34,6 +36,25 @@ export type OutboxEntry = {
   failed: string | null
 }
 
+/**
+ * So liegt ein Eintrag im Gerät: das Foto als Rohdaten, weil Safari im
+ * privaten Modus keine Blobs in IndexedDB annimmt.
+ */
+type StoredEntry = Omit<OutboxEntry, 'photo'> & {
+  photo: { data: ArrayBuffer; type: string } | Blob | null
+}
+
+async function toStored(entry: OutboxEntry): Promise<StoredEntry> {
+  const { photo } = entry
+  return { ...entry, photo: photo && { data: await photo.arrayBuffer(), type: photo.type } }
+}
+
+function fromStored(entry: StoredEntry): OutboxEntry {
+  const { photo } = entry
+  if (!photo || photo instanceof Blob) return { ...entry, photo }
+  return { ...entry, photo: new Blob([photo.data], { type: photo.type }) }
+}
+
 let entries: OutboxEntry[] = []
 let loaded: Promise<void> | null = null
 const listeners = new Set<() => void>()
@@ -50,15 +71,18 @@ function setEntries(next: OutboxEntry[]) {
 
 function load(): Promise<void> {
   loaded ??= outboxStore
-    .all<OutboxEntry>()
-    .then((all) => setEntries(all.sort((a, b) => a.createdAt.localeCompare(b.createdAt))))
+    .all<StoredEntry>()
+    .then((all) =>
+      setEntries(all.map(fromStored).sort((a, b) => a.createdAt.localeCompare(b.createdAt))),
+    )
     .catch(() => setEntries([]))
   return loaded
 }
 
+/** Erst sichern, dann anzeigen: Schlägt das Sichern fehl, bleibt nichts Halbes zurück. */
 async function persist(entry: OutboxEntry) {
+  await outboxStore.put(await toStored(entry))
   setEntries([...entries.filter((e) => e.id !== entry.id), entry])
-  await outboxStore.put(entry)
 }
 
 async function remove(id: string) {
@@ -102,9 +126,7 @@ async function send(entry: OutboxEntry): Promise<Idea | null> {
       if (isNetworkError(err)) throw err
       // Bild weg (z. B. nach einem Tag aufgeräumt): Foto neu hochladen, Vorschau weglassen.
       if (err instanceof ApiError && err.code === 'invalid_image' && attempt === 0) {
-        current = current.photo
-          ? { ...current, photoId: crypto.randomUUID() }
-          : { ...current, imageId: null }
+        current = current.photo ? { ...current, photoId: newId() } : { ...current, imageId: null }
         await persist(current)
         continue
       }
@@ -122,7 +144,8 @@ function changed() {
 
 /**
  * Neuer Eintrag: erst sichern, dann senden.
- * 'sent' = angekommen, 'queued' = wartet auf Empfang, 'failed' = abgelehnt.
+ * 'sent' = angekommen, 'queued' = wartet auf Empfang, 'failed' = abgelehnt
+ * oder im Gerät nicht zu sichern.
  */
 export async function saveEntry(
   entry: Omit<OutboxEntry, 'createdAt' | 'failed'>,
@@ -131,7 +154,11 @@ export async function saveEntry(
 > {
   await load()
   const full: OutboxEntry = { ...entry, createdAt: new Date().toISOString(), failed: null }
-  await persist(full)
+  try {
+    await persist(full)
+  } catch {
+    return { status: 'failed', message: ui.capture.notStored }
+  }
   if (!navigator.onLine) return { status: 'queued' }
   try {
     const idea = await send(full)
@@ -224,8 +251,8 @@ const getEntries = () => entries
 /** Anzahl gemerkter Einträge aller Gruppen. */
 export const useWaitingCount = () => useSyncExternalStore(subscribe, getEntries).length
 
-/** Gemerkte Einträge einer Gruppe. */
-export function useOutbox(groupId: string): OutboxEntry[] {
+/** Gemerkte Einträge, auf Wunsch nur die einer Gruppe. */
+export function useOutbox(groupId?: string): OutboxEntry[] {
   const all = useSyncExternalStore(subscribe, getEntries)
-  return all.filter((e) => e.groupId === groupId)
+  return groupId ? all.filter((e) => e.groupId === groupId) : all
 }

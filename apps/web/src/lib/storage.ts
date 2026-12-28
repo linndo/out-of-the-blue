@@ -1,7 +1,7 @@
 // Kleine Gerätespeicher im localStorage. Nichts davon ist geheim: IDs,
 // Reihenfolgen und die Personen einer Gruppe (damit sich die App ohne Netz
 // öffnen lässt). Beim Profilwechsel wird alles je Gruppe geleert.
-import type { GroupDetail } from '@psst/contract'
+import type { GroupDetail, GroupSummary } from '@psst/contract'
 
 const PREFIX = 'psst.'
 
@@ -46,6 +46,15 @@ export function rememberLastGroup(groupId: string | null) {
   else localStorage.removeItem(`${PREFIX}lastGroup`)
 }
 
+/** Zuletzt geladene Liste der eigenen Gruppen, für das Öffnen ohne Netz. */
+export function cachedGroups(): GroupSummary[] | undefined {
+  return read<GroupSummary[] | undefined>('groups', undefined)
+}
+
+export function rememberGroups(groups: GroupSummary[]) {
+  write('groups', groups)
+}
+
 /** Zuletzt geladene Gruppe mit ihren Personen, für das Öffnen ohne Netz. */
 export function cachedGroup(groupId: string): GroupDetail | undefined {
   return read<GroupDetail | undefined>(`group.${groupId}`, undefined)
@@ -71,7 +80,7 @@ export function rememberSeenDraw(groupId: string, occasionId: string, count: num
 /** Alles Gruppenbezogene aller Gruppen vergessen (An- und Abmelden). */
 export function forgetAllGroups() {
   for (const key of Object.keys(localStorage)) {
-    if (/^psst\.(group|recent|seen|draws)\./.test(key)) localStorage.removeItem(key)
+    if (/^psst\.(groups$|(group|recent|seen|draws)\.)/.test(key)) localStorage.removeItem(key)
   }
   rememberLastGroup(null)
 }
@@ -82,5 +91,7 @@ export function forgetGroup(groupId: string) {
   localStorage.removeItem(`${PREFIX}recent.${groupId}`)
   localStorage.removeItem(`${PREFIX}seen.${groupId}`)
   localStorage.removeItem(`${PREFIX}draws.${groupId}`)
+  const rest = cachedGroups()?.filter((g) => g.id !== groupId)
+  if (rest) rememberGroups(rest)
   if (lastGroup() === groupId) rememberLastGroup(null)
 }

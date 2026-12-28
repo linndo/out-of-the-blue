@@ -26,6 +26,10 @@ export { cx }
 export const textLink =
   'inline-flex min-h-11 w-fit items-center font-semibold text-brand-ink underline underline-offset-4'
 
+/** „‹ Personen“: eine Ebene nach oben, auf jeder Seite an derselben Stelle. */
+export const backLink =
+  '-ml-2 inline-flex min-h-11 w-fit items-center gap-1 rounded-chip pr-3 font-semibold text-ink'
+
 /** Auswahlfeld des Geräts. */
 export const selectClass =
   'min-h-12 w-full rounded-chip border-2 border-line bg-surface px-3 text-base text-ink focus:border-brand-ink focus:outline-none disabled:opacity-60'
@@ -190,6 +194,16 @@ export function Segmented<T extends string>({
         </ToggleButton>
       ))}
     </ToggleButtonGroup>
+  )
+}
+
+/** Abschnitt mit kleiner Überschrift. */
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-4">
+      <h3 className="text-[15px] font-bold uppercase tracking-wide text-muted">{title}</h3>
+      {children}
+    </section>
   )
 }
 
@@ -369,6 +383,36 @@ export function CloseIcon() {
         stroke="currentColor"
         strokeWidth="2.8"
         strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+export function HomeIcon() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+      <path
+        d="M4.5 13 L14 4.5 L23.5 13 M7 11.5 V22 a1.5 1.5 0 0 0 1.5 1.5 H19.5 A1.5 1.5 0 0 0 21 22 V11.5 M11.5 23 V17 H16.5 V23"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+export function ProfileIcon() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+      <path
+        d="M14 13.5 a4.75 4.75 0 1 0 0 -9.5 a4.75 4.75 0 0 0 0 9.5 Z M5 24 c0 -4.6 4 -7 9 -7 s9 2.4 9 7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   )

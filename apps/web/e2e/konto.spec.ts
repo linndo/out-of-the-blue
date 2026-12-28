@@ -4,7 +4,7 @@
 import { rmSync } from 'node:fs'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 import { ui } from '@psst/contract/de'
-import { createGroup, joinInNewContext, openSettings, REFRESH } from './helpers.ts'
+import { createGroup, joinInNewContext, openProfile, openSettings, REFRESH } from './helpers.ts'
 import { codesFor, MAIL_FILE } from './mail.ts'
 
 test.beforeAll(() => rmSync(MAIL_FILE, { force: true }))
@@ -51,11 +51,11 @@ test('Profil sichern, zweites Gerät, freigeben, Konto löschen', async ({ brows
   await expect(old.getByText('Anna').first()).toBeVisible()
 
   // Ben sichert: erst anmelden, dann fragt die App gleich nach dem Sichern.
-  await openSettings(ben)
+  await openProfile(ben)
   await ben.getByRole('button', { name: ui.account.secure }).click()
   await expect(ben).toHaveURL(/\/konto/)
   await signIn(ben, email)
-  await expect(ben).toHaveURL(/\/einstellungen/)
+  await expect(ben).toHaveURL(/\/profil/)
   await expect(ben.getByRole('heading', { name: ui.account.secureTitle('Ben') })).toBeVisible()
   await confirmIn(ben, ui.account.secure)
   await expect(ben.getByText(ui.account.securedText)).toBeVisible()
@@ -87,13 +87,15 @@ test('Profil sichern, zweites Gerät, freigeben, Konto löschen', async ({ brows
   await expect(anna.getByRole('button', { name: ui.settings.releaseOf('Ben') })).toHaveCount(0)
 
   // Konto löschen: Dieses Gerät macht als Gast weiter, das andere ist draußen.
-  await tablet.getByRole('link', { name: ui.start.account }).click()
+  await openProfile(tablet)
   await expect(tablet.getByText(ui.account.signedInAs(email))).toBeVisible()
+  await tablet.getByRole('link', { name: ui.account.manage }).click()
   await tablet.getByRole('button', { name: ui.account.delete }).click()
   await confirmIn(tablet, ui.account.delete)
-  await expect(tablet.getByRole('link', { name: ui.start.signIn })).toBeVisible()
   await expect(tablet.getByRole('link', { name: /Familie Konto/ })).toBeVisible()
-  await ben.goto('/?all=true')
+  await openProfile(tablet)
+  await expect(tablet.getByRole('link', { name: ui.start.signIn })).toBeVisible()
+  await ben.goto('/')
   await expect(ben.getByRole('link', { name: ui.start.signIn })).toBeVisible()
   await expect(ben.getByRole('link', { name: /Familie Konto/ })).toHaveCount(0)
 })
@@ -107,7 +109,7 @@ test('Anmelden mit anderem Profil: Das Konto hat Vorrang; Abmelden räumt auf', 
   const ben = await joinInNewContext(browser, invitePath, 'Ben')
   await ben.goto('/konto')
   await signIn(ben, email)
-  await expect(ben).toHaveURL(/all=true/)
+  await expect(ben.getByRole('link', { name: /Familie Vorrang/ })).toBeVisible()
 
   const laptop = await joinInNewContext(browser, invitePath, 'Zoe')
   await laptop.goto('/konto')
@@ -117,7 +119,8 @@ test('Anmelden mit anderem Profil: Das Konto hat Vorrang; Abmelden räumt auf', 
     ui.start.asName('Ben'),
   )
 
-  await laptop.getByRole('link', { name: ui.start.account }).click()
+  await openProfile(laptop)
+  await laptop.getByRole('link', { name: ui.account.manage }).click()
   await laptop.getByRole('button', { name: ui.account.signOut }).click()
   await confirmIn(laptop, ui.account.signOut)
   await expect(laptop.getByRole('link', { name: ui.start.signIn })).toBeVisible()
@@ -126,7 +129,8 @@ test('Anmelden mit anderem Profil: Das Konto hat Vorrang; Abmelden räumt auf', 
     Object.keys(localStorage).filter((k) => /^psst\.(group|recent|seen|draws)\./.test(k)),
   )
   expect(left).toEqual([])
+  expect(await laptop.evaluate(() => localStorage.getItem('psst.groups') ?? '[]')).toBe('[]')
   // Das andere Gerät bleibt angemeldet.
-  await ben.goto('/?all=true')
+  await ben.goto('/')
   await expect(ben.getByRole('link', { name: /Familie Vorrang/ })).toBeVisible()
 })

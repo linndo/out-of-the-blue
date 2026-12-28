@@ -16,7 +16,10 @@ export function AccountPage() {
   const query = useAccount()
   const { next } = useSearch({ from: '/konto' })
   return (
-    <PageShell back backTo={next?.split('?')[0]}>
+    <PageShell
+      title={query.data?.email ? ui.account.title : ui.account.signInTitle}
+      back={next?.replace('&sichern=true', '') ?? '/'}
+    >
       {query.isPending ? <Spinner /> : null}
       {query.error && !query.data ? (
         <ErrorNote error={query.error} onRetry={() => void query.refetch()} />
@@ -88,14 +91,13 @@ function SignIn() {
       if (changed) toast.show(ui.account.nowSomeoneElse(changed.me.name))
       // Fragt die nächste Seite gleich nach dem Sichern, läge der Hinweis über dem Knopf.
       else if (!next?.endsWith('sichern=true')) toast.show(ui.account.signedIn)
-      router.history.push(next ?? '/?all=true')
+      router.history.push(next ?? '/')
     })
 
   if (!sentTo) {
     const address = email.trim()
     return (
       <>
-        <h1 className="font-display text-[36px] leading-none">{ui.account.signInTitle}</h1>
         <p className="text-lg">{ui.account.signInText}</p>
         <form
           noValidate
@@ -131,7 +133,6 @@ function SignIn() {
 
   return (
     <>
-      <h1 className="font-display text-[36px] leading-none">{ui.account.signInTitle}</h1>
       <div className="flex flex-col gap-1">
         <p className="break-words text-lg">{ui.account.codeSent(sentTo)}</p>
         <p className="text-muted">{ui.account.codeHint}</p>
@@ -211,7 +212,6 @@ function ManageAccount({ email }: { email: string }) {
 
   return (
     <>
-      <h1 className="font-display text-[36px] leading-none">{ui.account.title}</h1>
       <p className="break-words text-lg">{ui.account.signedInAs(email)}</p>
       <div className="flex flex-col gap-3">
         <Button variant="secondary" isDisabled={busy} onPress={() => setConfirm('signOut')}>
@@ -236,7 +236,7 @@ function ManageAccount({ email }: { email: string }) {
             await unwrap(api.account.session.$delete())
             await clearEverything()
             await ensureSession()
-            await navigate({ to: '/', search: { all: true } })
+            await navigate({ to: '/' })
           }, ui.account.signedOut)
         }
       />
@@ -251,7 +251,7 @@ function ManageAccount({ email }: { email: string }) {
           void act(async () => {
             await unwrap(api.account.$delete())
             await qc.invalidateQueries()
-            await navigate({ to: '/', search: { all: true } })
+            await navigate({ to: '/' })
           }, ui.account.deleted)
         }
       />

@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "node scripts/dev.ts",
+    "lan": "node scripts/dev.ts --lan",
     "preview": "pnpm --filter @psst/web build && pnpm --filter @psst/web exec vite preview --port 4173",
     "seed": "pnpm --filter @psst/api seed",
     "db:up": "docker compose -f infra/compose.dev.yml up -d --wait",

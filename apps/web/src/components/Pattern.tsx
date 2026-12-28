@@ -2,13 +2,11 @@
 // Konfetti beim Geburtstag, Sterne beim Wichteln, Tannenzweige an
 // Weihnachten, Girlanden bei Hochzeiten, sonst ruhige Punkte.
 //
-// Muster laufen nie hinter Text: Sie liegen nur in Streifen, die der Kopf
-// freihält, oben und unten (nur auf der Startseite der Gruppe) und am rechten
-// Rand. Die Texte im Kopf sind höchstens 75 % breit und lassen den Rand frei.
-// Jeder Streifen kachelt ein festes Motiv, damit nichts verzerrt.
+// Muster laufen nie hinter Text: Sie liegen in einem Streifen ganz oben, den
+// der Kopf auf jeder Seite freihält. Der Streifen kachelt ein festes Motiv,
+// damit nichts verzerrt.
 import type { OccasionType } from '@psst/contract'
 import { type ReactNode, useId } from 'react'
-import { cx } from './ui.tsx'
 
 export type PatternKind = 'confetti' | 'stars' | 'fir' | 'garland' | 'dots'
 
@@ -32,35 +30,14 @@ type Colors = readonly [string, string, string, string]
 
 const INK = 0
 
-function Band({
-  className,
-  width,
-  height,
-  offset = 0,
-  children,
-}: {
-  className: string
-  width: number
-  height: number
-  offset?: number
-  children: ReactNode
-}) {
+const TILE = { width: 180, height: 52 }
+
+function Band({ children }: { children: ReactNode }) {
   const id = useId()
   return (
-    <svg
-      className={cx('pointer-events-none absolute', className)}
-      aria-hidden="true"
-      focusable="false"
-      data-pattern-band=""
-    >
+    <svg className="h-[52px] w-full" aria-hidden="true" focusable="false">
       <defs>
-        <pattern
-          id={id}
-          width={width}
-          height={height}
-          patternUnits="userSpaceOnUse"
-          patternTransform={offset ? `translate(${offset} 0)` : undefined}
-        >
+        <pattern id={id} {...TILE} patternUnits="userSpaceOnUse">
           {children}
         </pattern>
       </defs>
@@ -219,12 +196,9 @@ function Dots({ items, colors }: { items: number[][]; colors: Colors }) {
   )
 }
 
-// ---------- Streifen je Muster ----------
+// ---------- Kachel je Muster ----------
 
-const TOP = { width: 180, height: 52 }
-const SIDE = { width: 64, height: 110 }
-
-function topTile(kind: PatternKind, colors: Colors): ReactNode {
+function tile(kind: PatternKind, colors: Colors): ReactNode {
   switch (kind) {
     case 'confetti':
       return (
@@ -270,7 +244,7 @@ function topTile(kind: PatternKind, colors: Colors): ReactNode {
         />
       )
     case 'garland':
-      return <Garland width={TOP.width} colors={colors} />
+      return <Garland width={TILE.width} colors={colors} />
     case 'dots':
       return (
         <Dots
@@ -288,96 +262,14 @@ function topTile(kind: PatternKind, colors: Colors): ReactNode {
   }
 }
 
-function sideTile(kind: PatternKind, colors: Colors): ReactNode {
-  switch (kind) {
-    case 'confetti':
-      return (
-        <Sprinkles
-          colors={colors}
-          items={[
-            [22, 16, -30, 2],
-            [44, 46, 55, 1],
-            [20, 74, 15, 0],
-            [46, 96, -60, 3],
-          ]}
-        />
-      )
-    case 'stars':
-      return (
-        <Stars
-          colors={colors}
-          items={[
-            [24, 20, 6, 0],
-            [46, 52, 1.8, 0],
-            [30, 78, 8, 1],
-            [50, 100, 1.8, 0],
-          ]}
-        />
-      )
-    case 'fir':
-      return (
-        <Fir
-          colors={colors}
-          branches={[[54, 6, 28, 70]]}
-          baubles={[
-            [46, 86, 1],
-            [24, 98, 3],
-          ]}
-        />
-      )
-    case 'garland':
-      return (
-        <Stars
-          colors={colors}
-          items={[
-            [26, 24, 2.4, 1],
-            [44, 58, 2.4, 2],
-            [24, 92, 2.4, 3],
-          ]}
-        />
-      )
-    case 'dots':
-      return (
-        <Dots
-          colors={colors}
-          items={[
-            [24, 26],
-            [44, 62],
-            [26, 96],
-          ]}
-        />
-      )
-  }
-}
-
-/**
- * Das Muster als Streifen im Kopfbereich. `full` (Startseite der Gruppe):
- * oben, unten und rechts; sonst nur rechts.
- */
-export function HeaderPattern({
-  kind,
-  colors,
-  full,
-}: {
-  kind: PatternKind
-  colors: Colors
-  full: boolean
-}) {
+/** Das Muster als Streifen oben im Kopfbereich. */
+export function HeaderPattern({ kind, colors }: { kind: PatternKind; colors: Colors }) {
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" data-pattern={kind}>
-      {full ? (
-        <>
-          <Band className="inset-x-0 top-0 h-[52px] w-full" {...TOP}>
-            {topTile(kind, colors)}
-          </Band>
-          <Band className="inset-x-0 bottom-0 h-[52px] w-full" {...TOP} offset={70}>
-            {topTile(kind, colors)}
-          </Band>
-        </>
-      ) : null}
-      <Band className={cx('right-0 w-16', full ? 'inset-y-[52px]' : 'inset-y-0')} {...SIDE}>
-        {sideTile(kind, colors)}
-      </Band>
+    <div
+      className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden"
+      data-pattern={kind}
+    >
+      <Band>{tile(kind, colors)}</Band>
     </div>
   )
 }

@@ -19,7 +19,9 @@ import {
 import { ClaimBadge, claimLabel, VetoStamp, vetoLabel } from '../components/IdeaRow.tsx'
 import { useToast } from '../components/Toast.tsx'
 import {
+  BackIcon,
   Button,
+  backLink,
   Confirm,
   cx,
   ErrorNote,
@@ -31,6 +33,7 @@ import {
   selectClass,
   textLink,
 } from '../components/ui.tsx'
+import { newId } from '../lib/browser.ts'
 import { hostOf } from '../lib/links.ts'
 import { PhotoUnreadable, resizePhoto } from '../lib/photo.ts'
 import { parsePrice, priceInput } from '../lib/text.ts'
@@ -63,6 +66,8 @@ export function IdeaPage() {
   const deleted = idea.deletedAt !== null
   const given = idea.givenAt !== null
   const writable = group.archivedAt === null
+  // Eine Ebene höher: die erste Person, für die der Eintrag ist.
+  const back = idea.recipients.find((r) => !r.removed)
 
   async function run(a: Parameters<typeof action.mutateAsync>[0], done?: string) {
     try {
@@ -78,7 +83,6 @@ export function IdeaPage() {
   async function remove() {
     const result = await run({ type: 'delete' })
     if (!result) return
-    const back = idea.recipients.find((r) => !r.removed)
     toast.show(ui.idea.deleted, {
       label: ui.common.undo,
       onPress: () => void run({ type: 'restore' }),
@@ -94,7 +98,19 @@ export function IdeaPage() {
   }
 
   return (
-    <article className="flex flex-col gap-6 px-5 pb-10 pt-10">
+    <article className="flex flex-col gap-6 px-5 pb-10 pt-6">
+      <Link
+        {...(back
+          ? {
+              to: '/g/$groupId/p/$memberId',
+              params: { groupId: group.id, memberId: back.id },
+            }
+          : { to: '/g/$groupId', params: { groupId: group.id } })}
+        className={cx(backLink, '-mb-4')}
+      >
+        <BackIcon />
+        {back?.name ?? ui.group.navPeople}
+      </Link>
       {deleted ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-field bg-soft p-4">
           <span className="font-semibold">{ui.idea.inTrash}</span>
@@ -347,7 +363,7 @@ function EditSheet({
     setError(null)
     try {
       const blob = await resizePhoto(file)
-      setPhoto({ mode: 'new', blob, url: URL.createObjectURL(blob), id: crypto.randomUUID() })
+      setPhoto({ mode: 'new', blob, url: URL.createObjectURL(blob), id: newId() })
     } catch (err) {
       setError(err instanceof PhotoUnreadable ? ui.capture.photoUnreadable : ui.common.offline)
     }

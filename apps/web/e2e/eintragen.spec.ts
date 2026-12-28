@@ -1,10 +1,10 @@
 // Abnahme Etappe 2: Eintragen mit drei Tippern, Einträge ohne Empfang kommen
 // genau einmal an, Foto, „Schon notiert“ und das Symbol auf dem Startbildschirm.
 
-import { type Browser, expect, type Page, test } from '@playwright/test'
+import { type Browser, expect, type Page, test, webkit } from '@playwright/test'
 import type { MemberIdeas } from '@psst/contract'
 import { ui } from '@psst/contract/de'
-import { createGroup, joinInNewContext } from './helpers.ts'
+import { createGroup, device, joinInNewContext } from './helpers.ts'
 
 type Setup = { anna: Page; benId: string; groupPath: string }
 
@@ -203,4 +203,57 @@ test('Symbol auf dem Startbildschirm: Manifest und Service Worker', async ({ pag
   })
   expect(cached).toContain('/index.html')
   expect(cached.filter((u) => u.startsWith('/api/'))).toEqual([])
+})
+
+const PHOTO = 'public/icons/icon-512.png'
+
+/** Gruppe mit Anna und Ben, das Formular ist offen, Foto und Text stehen drin. */
+async function fillWithPhoto(page: Page, title: string) {
+  await createGroup(page, 'Foto Test', 'Anna')
+  await page.getByRole('button', { name: ui.group.addPerson }).click()
+  const person = page.getByRole('dialog')
+  await person.getByRole('textbox', { name: ui.common.name }).fill('Ben')
+  await person.getByRole('button', { name: ui.group.addPersonSubmit }).click()
+  await page.getByRole('link', { name: /Ben/ }).click()
+  await page.getByRole('button', { name: ui.group.add }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('textbox', { name: ui.capture.textLabel }).fill(title)
+  await sheet.getByTestId('photo-input').setInputFiles(PHOTO)
+  await expect(sheet.getByRole('button', { name: ui.capture.removePhoto })).toBeVisible()
+  return sheet
+}
+
+// Safari nimmt im privaten Modus keine Blobs in IndexedDB an; ohne HTTPS
+// (pnpm lan) fehlt außerdem crypto.randomUUID.
+test('Foto auf dem iPhone, im privaten Modus und ohne HTTPS', async () => {
+  const safari = await webkit.launch()
+  try {
+    const page = await (await safari.newContext(device('iPhone 15'))).newPage()
+    await page.addInitScript(() => {
+      Object.defineProperty(crypto, 'randomUUID', { value: undefined })
+    })
+    const sheet = await fillWithPhoto(page, 'Rote Lampe')
+    await sheet.getByRole('button', { name: ui.capture.saveFor(['Ben']) }).click()
+    await page.getByRole('link', { name: /Rote Lampe/ }).click()
+    await expect(page.getByRole('img', { name: ui.idea.photoAlt('Rote Lampe') })).toBeVisible()
+  } finally {
+    await safari.close()
+  }
+})
+
+test('Speicher des Geräts streikt: Meldung statt hängendem Knopf', async ({ page }) => {
+  const sheet = await fillWithPhoto(page, 'Grüne Lampe')
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = () => {
+      IDBObjectStore.prototype.put = put
+      throw new DOMException('voll', 'QuotaExceededError')
+    }
+  })
+  const save = sheet.getByRole('button', { name: ui.capture.saveFor(['Ben']) })
+  await save.click()
+  await expect(sheet.getByText(ui.capture.notStored)).toBeVisible()
+  // Der zweite Versuch klappt, und der Eintrag ist genau einmal da.
+  await save.click()
+  await expect(page.getByRole('link', { name: /Grüne Lampe/ })).toHaveCount(1)
 })

@@ -17,21 +17,31 @@ export async function createGroup(page: Page, groupName: string, myName: string)
   await page.getByRole('textbox', { name: ui.newGroup.myName }).fill(myName)
   await page.getByRole('button', { name: ui.newGroup.submit }).click()
   await expect(page).toHaveURL(/\/g\/[0-9a-f-]{36}/)
-  const link = await invitePathOf(page)
-  await page.getByRole('navigation').getByRole('link', { name: ui.group.navGroup }).click()
-  return link
+  return invitePathOf(page)
 }
 
-/** Einladungslink aus den Einstellungen (geöffnet über das eigene Päckchen). */
+/** Einladungslink über den Knopf „Einladen“ im Kopf der Gruppe. */
 export async function invitePathOf(page: Page): Promise<string> {
-  await openSettings(page)
-  const link = await page.getByText(/\/e\/[A-Z0-9]{10}$/).textContent()
+  await page.getByRole('button', { name: ui.group.invite, exact: true }).click()
+  const sheet = page.getByRole('dialog')
+  const link = await sheet.getByText(/\/e\/[A-Z0-9]{10}$/).textContent()
+  await sheet.getByRole('button', { name: ui.common.close }).click()
+  await expect(sheet).toHaveCount(0)
   return new URL(link ?? '').pathname
 }
 
+/** Eintrag in der Leiste unten oder Reiter im Kopf der Gruppe. */
+export const navLink = (page: Page, name: string) =>
+  page.getByRole('navigation').getByRole('link', { name, exact: true })
+
 export async function openSettings(page: Page) {
-  await page.getByRole('button', { name: `${ui.group.yours}, ${ui.group.yoursClosed}` }).click()
+  await navLink(page, ui.group.navSettings).click()
   await expect(page).toHaveURL(/\/einstellungen$/)
+}
+
+export async function openProfile(page: Page) {
+  await navLink(page, ui.nav.profile).click()
+  await expect(page).toHaveURL(/\/profil/)
 }
 
 export async function joinViaLink(page: Page, invitePath: string, name: string) {

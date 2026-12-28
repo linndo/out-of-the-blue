@@ -17,7 +17,9 @@ import { OccasionIcon } from '../components/OccasionIcon.tsx'
 import { OccasionSheet } from '../components/OccasionSheet.tsx'
 import { useToast } from '../components/Toast.tsx'
 import {
+  BackIcon,
   Button,
+  backLink,
   CloseIcon,
   Confirm,
   cx,
@@ -74,6 +76,14 @@ function OccasionHead({ occasion, canEdit }: { occasion: Occasion; canEdit: bool
 
   return (
     <div className="flex flex-col gap-3">
+      <Link
+        to="/g/$groupId/anlaesse"
+        params={{ groupId: group.id }}
+        className={cx(backLink, '-mb-1')}
+      >
+        <BackIcon />
+        {ui.group.navOccasions}
+      </Link>
       <div className="flex items-center gap-4">
         <OccasionIcon type={occasion.type} size={64} />
         <div className="min-w-0">
@@ -130,7 +140,7 @@ function OccasionView({ occasion }: { occasion: Occasion }) {
       ? group.members.filter((m) => celebrated.includes(m.id))
       : group.members.filter((m) => !m.isMe)
   return (
-    <div className="flex flex-col gap-8 px-5 pb-10 pt-10">
+    <div className="flex flex-col gap-8 px-5 pb-10 pt-6">
       <OccasionHead occasion={occasion} canEdit={group.archivedAt === null} />
       {people.map((m) => (
         <PersonIdeas key={m.id} member={m} occasionId={occasion.id} />
@@ -257,7 +267,7 @@ function RoundView({ occasion }: { occasion: Occasion }) {
   const recipient = mine ? group.members.find((m) => m.id === mine.recipient.id) : undefined
 
   return (
-    <div className="flex flex-col gap-8 px-5 pb-10 pt-10">
+    <div className="flex flex-col gap-8 px-5 pb-10 pt-6">
       <OccasionHead occasion={occasion} canEdit={writable && (!drawn || isOrganizer)} />
 
       {drawn ? (

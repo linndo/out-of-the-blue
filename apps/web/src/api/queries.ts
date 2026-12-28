@@ -10,8 +10,20 @@ import type {
   UpdateOccasionBody,
   VetoBody,
 } from '@psst/contract'
-import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { cachedGroup, forgetGroup, rememberGroup } from '../lib/storage.ts'
+import {
+  QueryClient,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
+import {
+  cachedGroup,
+  cachedGroups,
+  forgetGroup,
+  rememberGroup,
+  rememberGroups,
+} from '../lib/storage.ts'
 import { ApiError, api, unwrap } from './client.ts'
 
 export const queryClient = new QueryClient({
@@ -60,13 +72,28 @@ function dropGroupData(groupId: string) {
   })
 }
 
-export const useGroups = () =>
-  useQuery({ queryKey: keys.groups, queryFn: () => unwrap(api.groups.$get()) })
+// Wer das Profil wechselt, leert alles Geladene (lib/caches.ts). Das bricht auch
+// laufende Abfragen ab: Eine verspätete Antwort für das alte Profil darf danach
+// nicht mehr auf dem Gerät landen (`throwIfAborted`, Kernregel).
 
-export const useGroup = (id: string) =>
+export const useGroups = () =>
   useQuery({
+    queryKey: keys.groups,
+    queryFn: async ({ signal }) => {
+      const groups = await unwrap(api.groups.$get())
+      signal.throwIfAborted()
+      rememberGroups(groups)
+      return groups
+    },
+    // Ohne Netz zeigt die Startseite den zuletzt geladenen Stand.
+    initialData: cachedGroups,
+    initialDataUpdatedAt: 0,
+  })
+
+export const groupQuery = (id: string) =>
+  queryOptions({
     queryKey: keys.group(id),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const known = cachedGroup(id)?.me.id
       let group: GroupDetail
       try {
@@ -75,6 +102,7 @@ export const useGroup = (id: string) =>
         if (known && err instanceof ApiError && err.status === 404) dropGroupData(id)
         throw err
       }
+      signal.throwIfAborted()
       if (known && known !== group.me.id) dropGroupData(id)
       rememberGroup(group)
       return group
@@ -83,6 +111,8 @@ export const useGroup = (id: string) =>
     initialData: () => cachedGroup(id),
     initialDataUpdatedAt: 0,
   })
+
+export const useGroup = (id: string) => useQuery(groupQuery(id))
 
 export const useMemberIdeas = (id: string) =>
   useQuery({
