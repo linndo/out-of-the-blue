@@ -1,0 +1,40 @@
+{
+  "name": "@psst/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "5.3.1",
+    "@fontsource/bagel-fat-one": "5.3.1",
+    "@psst/contract": "workspace:*",
+    "@tanstack/react-query": "5.108.9",
+    "@tanstack/react-router": "1.171.0",
+    "hono": "5.0.4",
+    "motion": "15.0.3",
+    "react": "19.3.1",
+    "react-aria-components": "1.23.0",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@psst/api": "workspace:*",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.5",
+    "vite-plugin-pwa": "2.0.0",
+    "vitest": "5.1.2",
+    "workbox-window": "^7.4.1"
+  }
+}

@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "members_one_secured_per_account" ON "members" USING btree ("account_user_id","group_id") WHERE "members"."account_user_id" is not null;

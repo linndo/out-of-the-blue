@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: psst
+          POSTGRES_PASSWORD: psst
+          POSTGRES_DB: psst
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U psst"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      CI: "true"
+      PGPASSWORD: psst
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Datenbank für Ende-zu-Ende-Tests anlegen
+        run: psql -h localhost -p 5433 -U psst -d psst -c 'CREATE DATABASE psst_e2e'
+      - name: Browser für Playwright
+        run: pnpm --filter @psst/web exec playwright install --with-deps chromium webkit
+      - run: pnpm check
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: playwright-traces
+          path: apps/web/test-results
+          retention-days: 7

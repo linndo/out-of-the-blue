@@ -1,0 +1,21 @@
+# Entwicklung und Tests: nur PostgreSQL. API und Web laufen lokal (pnpm dev).
+name: psst-dev
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: psst
+      POSTGRES_PASSWORD: psst
+      POSTGRES_DB: psst
+    ports:
+      - "5433:5432"
+    volumes:
+      - psst-dev-db:/var/lib/postgresql
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U psst -d psst"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  psst-dev-db:

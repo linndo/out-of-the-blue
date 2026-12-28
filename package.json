@@ -1,0 +1,30 @@
+{
+  "name": "psst",
+  "description": "Geschenkideen in der Gruppe sammeln, ohne dass die Beschenkten davon erfahren",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "preview": "pnpm --filter @psst/web build && pnpm --filter @psst/web exec vite preview --port 4173",
+    "seed": "pnpm --filter @psst/api seed",
+    "db:up": "docker compose -f infra/compose.dev.yml up -d --wait",
+    "db:down": "docker compose -f infra/compose.dev.yml down",
+    "db:generate": "pnpm --filter @psst/api db:generate",
+    "db:migrate": "pnpm --filter @psst/api db:migrate",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @psst/web test:e2e",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "^26.6.12",
+    "typescript": "7.1.2"
+  }
+}

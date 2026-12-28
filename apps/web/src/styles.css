@@ -1,0 +1,173 @@
+@import "tailwindcss";
+@import "@fontsource/bagel-fat-one/latin-400.css";
+@import "@fontsource/bagel-fat-one/latin-ext-400.css";
+@import "@fontsource-variable/figtree/index.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Gruppenfarben (hell / dunkel), Spezifikation Abschnitt 11 */
+:root {
+  --raspberry-l: #c2255c;
+  --raspberry-d: #ff8fb3;
+  --tangerine-l: #b84a00;
+  --tangerine-d: #ffb066;
+  --honey-l: #f5be2e;
+  --honey-d: #f6cb52;
+  --pistachio-l: #4b7a1e;
+  --pistachio-d: #b5db7a;
+  --fir-l: #1b6e52;
+  --fir-d: #79d3ae;
+  --lagoon-l: #0b6e86;
+  --lagoon-d: #74cfe4;
+  --blueberry-l: #4450b8;
+  --blueberry-d: #a9b3ff;
+  --plum-l: #8436a8;
+  --plum-d: #dda2f5;
+
+  /* Hell */
+  --c-text: #33203a;
+  --c-muted: #6e5a73;
+  --c-surface: #ffffff;
+  --c-veto: #a61e1e;
+  --c-claim: var(--fir-l);
+  --c-on-claim: #ffffff;
+  --c-on-brand: #ffffff;
+  --c-brand: var(--g-l, var(--raspberry-l));
+  --c-brand-ink: var(--c-brand);
+  --c-bg: color-mix(in oklab, #ffffff 93%, var(--c-brand) 7%);
+  --c-line: color-mix(in oklab, #ffffff 82%, var(--c-brand) 18%);
+  --c-soft: color-mix(in oklab, #ffffff 86%, var(--c-brand) 14%);
+  --c-strong: #33203a;
+  --c-on-strong: #ffffff;
+  color-scheme: light;
+}
+
+[data-color="raspberry"] {
+  --g-l: var(--raspberry-l);
+  --g-d: var(--raspberry-d);
+}
+[data-color="tangerine"] {
+  --g-l: var(--tangerine-l);
+  --g-d: var(--tangerine-d);
+}
+[data-color="honey"] {
+  --g-l: var(--honey-l);
+  --g-d: var(--honey-d);
+}
+[data-color="pistachio"] {
+  --g-l: var(--pistachio-l);
+  --g-d: var(--pistachio-d);
+}
+[data-color="fir"] {
+  --g-l: var(--fir-l);
+  --g-d: var(--fir-d);
+}
+[data-color="lagoon"] {
+  --g-l: var(--lagoon-l);
+  --g-d: var(--lagoon-d);
+}
+[data-color="blueberry"] {
+  --g-l: var(--blueberry-l);
+  --g-d: var(--blueberry-d);
+}
+[data-color="plum"] {
+  --g-l: var(--plum-l);
+  --g-d: var(--plum-d);
+}
+
+/* Ausnahme Honig: dunkle Schrift auf Gelb, für Text und Linien #7D5800 */
+:root[data-color="honey"]:not(.dark) {
+  --c-on-brand: #33203a;
+  --c-brand-ink: #7d5800;
+}
+
+/* Dunkel */
+:root.dark {
+  --c-text: #fbeff3;
+  --c-muted: #bfa9c4;
+  --c-surface: #2a1e33;
+  --c-bg: #1d1424;
+  --c-line: #43324d;
+  --c-soft: #34263e;
+  --c-veto: #ff9c94;
+  --c-claim: var(--fir-d);
+  --c-on-claim: #1d1424;
+  --c-on-brand: #1d1424;
+  --c-brand: var(--g-d, var(--raspberry-d));
+  --c-brand-ink: var(--c-brand);
+  --c-strong: #fbeff3;
+  --c-on-strong: #1d1424;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-brand: var(--c-brand);
+  --color-brand-ink: var(--c-brand-ink);
+  --color-on-brand: var(--c-on-brand);
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-soft: var(--c-soft);
+  --color-line: var(--c-line);
+  --color-ink: var(--c-text);
+  --color-muted: var(--c-muted);
+  --color-veto: var(--c-veto);
+  --color-claim: var(--c-claim);
+  --color-on-claim: var(--c-on-claim);
+  --color-strong: var(--c-strong);
+  --color-on-strong: var(--c-on-strong);
+
+  --font-display: "Bagel Fat One", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Abgestufte Rundungen */
+  --radius-plus: 30px;
+  --radius-field: 22px;
+  --radius-button: 20px;
+  --radius-chip: 14px;
+}
+
+html {
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+/* Sichtbarer Fokus, auch auf der Gruppenfarbe. In der Basis-Ebene, damit
+   Eingabefelder ihn durch ihren Rahmen ersetzen können (focus:outline-none). */
+@layer base {
+  :focus-visible,
+  [data-focus-visible] {
+    outline: 3px solid var(--c-brand-ink);
+    outline-offset: 3px;
+  }
+  .on-brand :focus-visible,
+  .on-brand[data-focus-visible],
+  .on-brand [data-focus-visible] {
+    outline-color: var(--c-on-brand);
+  }
+}
+
+/* Wellenkante am Ende des Kopfbereichs */
+.wave-edge {
+  height: 12px;
+  background: radial-gradient(circle at 12px 0, var(--c-brand) 11.5px, transparent 12px) repeat-x;
+  background-size: 24px 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduzierte Bewegung muss alles überstimmen */
+    animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduzierte Bewegung muss alles überstimmen */
+    transition-duration: 0.01ms !important;
+  }
+}
