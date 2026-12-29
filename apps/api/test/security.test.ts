@@ -1,7 +1,8 @@
 import { INVITE_ALPHABET } from '@psst/contract'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { createAuth } from '../src/auth.ts'
 import { generateInviteCode } from '../src/lib/invite-code.ts'
-import { createTestContext, resetDb } from './helpers/app.ts'
+import { createTestContext, ORIGIN, resetDb } from './helpers/app.ts'
 import { Device } from './helpers/device.ts'
 import { foundGroup } from './helpers/scenario.ts'
 
@@ -67,6 +68,25 @@ describe('Antworten', () => {
     const doc = (await res.json()) as { openapi: string; paths: Record<string, unknown> }
     expect(doc.openapi).toBe('3.1.0')
     expect(Object.keys(doc.paths)).toContain('/api/ideas/{id}')
+  })
+})
+
+describe('Anmeldung', () => {
+  it('Betrieb und Entwicklung nutzen verschiedene Cookies', async () => {
+    const cookieName = async (nodeEnv: 'development' | 'production') => {
+      const auth = createAuth(ctx.db, { ...ctx.env, nodeEnv })
+      const res = await auth.handler(
+        new Request(`${ORIGIN}/api/auth/sign-in/anonymous`, {
+          method: 'POST',
+          headers: { origin: ORIGIN, 'content-type': 'application/json' },
+          body: '{}',
+        }),
+      )
+      expect(res.status).toBe(200)
+      return res.headers.getSetCookie()[0]?.split('=')[0]
+    }
+    expect(await cookieName('production')).toBe('psst.session_token')
+    expect(await cookieName('development')).toBe('better-auth.session_token')
   })
 })
 

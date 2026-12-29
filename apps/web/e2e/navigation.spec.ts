@@ -18,6 +18,16 @@ async function addPerson(page: Page, name: string) {
 const plus = (page: Page) => page.getByRole('button', { name: ui.group.add })
 
 test('Leiste und Kopf bleiben auf jeder Seite an ihrem Platz', async ({ page }) => {
+  // Die Sicherheitsregeln der Auslieferung (web.ts) dürfen nirgends etwas sperren.
+  const blocked: string[] = []
+  await page.exposeFunction('reportBlocked', (rule: string) => blocked.push(rule))
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      const { reportBlocked } = window as unknown as { reportBlocked: (rule: string) => void }
+      reportBlocked(`${event.violatedDirective}: ${event.blockedURI}`)
+    })
+  })
+
   const invitePath = await createGroup(page, 'Familie Platz', 'Anna')
   const group = new URL(page.url()).pathname
   await addPerson(page, 'Ben')
@@ -62,6 +72,8 @@ test('Leiste und Kopf bleiben auf jeder Seite an ihrem Platz', async ({ page }) 
     // Nichts ragt bei 360 Pixeln seitlich heraus.
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(360)
   }
+
+  expect(blocked).toEqual([])
 
   // Von überall führt „Start“ zu den Gruppen.
   await page.goto(person)

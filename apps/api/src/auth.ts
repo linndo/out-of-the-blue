@@ -37,6 +37,9 @@ export function createAuth(db: Db, env: Env) {
     rateLimit: { enabled: env.rateLimits },
     advanced: {
       database: { generateId: 'uuid' },
+      // Browser trennen Cookies nicht nach Port. Mit demselben Namen würden sich
+      // „pnpm server“ und „pnpm lan“ auf einem PC gegenseitig abmelden.
+      cookiePrefix: env.nodeEnv === 'production' ? 'psst' : 'better-auth',
       useSecureCookies: secure,
       defaultCookieAttributes: { httpOnly: true, sameSite: 'lax', secure },
     },

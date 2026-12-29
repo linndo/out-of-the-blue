@@ -374,3 +374,30 @@ finden, und aus der Gruppe führte kein Weg zu den anderen Gruppen.
     betrifft.
 90. **Zurück geht immer eine Ebene höher** und nennt das Ziel („‹ Personen“,
     „‹ Ben“), statt dem Verlauf des Browsers zu folgen.
+
+## Eigener PC als Server
+
+91. **Zuerst der eigene PC**, noch ohne Domain und gemieteten Server. `pnpm
+    server` startet die App im Betriebsmodus (Port 4300) mit eigener Datenbank
+    in einem eigenen Container (Port 5434), eigenen Bildern und eigenen
+    Schlüsseln. Anleitung: `betrieb.md`. Caddy (Spezifikation 10) kommt mit dem
+    gemieteten Server.
+92. **Die API liefert die gebaute App mit aus** (`web.ts`), solange kein eigener
+    Webserver davorsteht, samt Sicherheitsregeln für den Browser (CSP). Die
+    e2e-Tests laufen auf demselben Weg.
+93. **Einstellungen, Bilder und Backups** liegen außerhalb des Projekts im
+    Benutzerordner. So geraten sie nicht ins Repository und verschwinden nicht,
+    wenn jemand das Projekt aufräumt.
+94. **Backup jede Nacht nach 3 Uhr und bei jedem Start**, also auch vor jeder
+    Anpassung der Datenbank an eine neue Fassung.
+    Aufbewahrt werden 14 Tage, mindestens aber sieben Stück. Der Schlüssel für
+    die Anmeldungen gehört dazu: Ohne ihn wären alle Gäste abgemeldet.
+95. **Adresse der Besucher:** Ohne Proxy gilt für die Mengenbegrenzung die
+    Adresse der Verbindung, nicht `X-Forwarded-For`. Diesen Wert könnte sonst
+    jedes Gerät frei erfinden.
+96. **Die Datenbank der Entwicklung** ist nur noch auf dem eigenen Computer
+    erreichbar, nicht mehr im ganzen Netz. Ihr Passwort steht öffentlich im
+    Code.
+97. **Eigener Cookie-Name im Betrieb** (`psst` statt `better-auth`): Browser
+    trennen Cookies nicht nach Port. Sonst würden sich `pnpm server` und
+    `pnpm lan` auf demselben PC gegenseitig abmelden.

@@ -12,6 +12,8 @@ function list(value: string | undefined, fallback: string[]): string[] {
 export type Env = {
   nodeEnv: 'development' | 'production' | 'test'
   port: number
+  /** Nur auf dieser Adresse lauschen; null = auf allen. */
+  host: string | null
   databaseUrl: string
   /** Öffentliche Adresse der App, z. B. https://psst.example. */
   publicUrl: string
@@ -25,6 +27,10 @@ export type Env = {
   storageDir: string
   /** Nur Entwicklung: E-Mails zusätzlich als JSON-Zeilen in diese Datei. */
   mailFile: string | null
+  /** Ordner der gebauten App, wenn die API sie mit ausliefert (web.ts). */
+  webDir: string | null
+  /** Steht ein Proxy davor, der X-Forwarded-For selbst setzt? */
+  trustProxy: boolean
 }
 
 export function loadEnv(overrides: Partial<Env> = {}): Env {
@@ -39,6 +45,7 @@ export function loadEnv(overrides: Partial<Env> = {}): Env {
   return {
     nodeEnv,
     port: Number(process.env.PORT ?? 3000),
+    host: process.env.HOST || null,
     databaseUrl: process.env.DATABASE_URL ?? 'postgres://psst:psst@localhost:5433/psst',
     publicUrl,
     trustedOrigins: list(process.env.TRUSTED_ORIGINS, [new URL(publicUrl).origin]),
@@ -47,6 +54,8 @@ export function loadEnv(overrides: Partial<Env> = {}): Env {
     accessLog: nodeEnv !== 'test',
     storageDir: process.env.STORAGE_DIR ?? fileURLToPath(new URL('../storage', import.meta.url)),
     mailFile: process.env.MAIL_FILE || null,
+    webDir: process.env.WEB_DIR || null,
+    trustProxy: process.env.TRUST_PROXY === 'on',
     ...overrides,
   }
 }

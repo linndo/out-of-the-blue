@@ -2,42 +2,13 @@
 // Mit --lan (pnpm lan) ist die App auch für andere Geräte im selben Netz
 // erreichbar: gebaut, auf eigenen Ports, mit derselben Datenbank.
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process'
-import { createSocket } from 'node:dgram'
 import { existsSync } from 'node:fs'
-import { connect } from 'node:net'
+import { isTaken, lanAddress } from './net.ts'
 
 const isWindows = process.platform === 'win32'
 const lan = process.argv.includes('--lan')
 const LAN_API_PORT = 3200
 const LAN_WEB_PORT = 4200
-
-/** Adresse dieses Computers im Netz. „connect“ sendet bei UDP nichts. */
-function lanAddress(): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const socket = createSocket('udp4')
-    socket.on('error', reject)
-    socket.connect(53, '192.0.2.1', () => {
-      resolve(socket.address().address)
-      socket.close()
-    })
-  })
-}
-
-/** Antwortet auf diesem Port schon ein Programm? */
-async function isTaken(port: number): Promise<boolean> {
-  const answers = ['127.0.0.1', '::1'].map(
-    (host) =>
-      new Promise<boolean>((resolve) => {
-        const socket = connect({ port, host })
-        socket.once('connect', () => {
-          socket.destroy()
-          resolve(true)
-        })
-        socket.once('error', () => resolve(false))
-      }),
-  )
-  return (await Promise.all(answers)).includes(true)
-}
 
 if (!lan && existsSync('apps/api/.env')) process.loadEnvFile('apps/api/.env')
 const ports = lan

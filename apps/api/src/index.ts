@@ -10,6 +10,7 @@ import { purgeLinkPreviews } from './link-preview.ts'
 import { createMailer } from './mailer.ts'
 import { LocalStorage } from './storage.ts'
 import { purgeExpired, purgeUnattachedImages } from './visibility/index.ts'
+import { withWeb } from './web.ts'
 
 const env = loadEnv()
 const { db, pool } = createDb(env.databaseUrl)
@@ -29,7 +30,8 @@ const app = createApp({
   clock: () => new Date(),
 })
 
-const server = serve({ fetch: app.fetch, port: env.port }, (info) => {
+const { fetch } = env.webDir ? withWeb(app, { dir: env.webDir, trustProxy: env.trustProxy }) : app
+const server = serve({ fetch, port: env.port, hostname: env.host ?? undefined }, (info) => {
   console.log(`Psst-API läuft auf http://localhost:${info.port}`)
 })
 

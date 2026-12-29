@@ -8,7 +8,8 @@ services:
       POSTGRES_PASSWORD: psst
       POSTGRES_DB: psst
     ports:
-      - "5433:5432"
+      # Nur auf diesem Computer: Das Passwort oben steht öffentlich im Code.
+      - "127.0.0.1:5433:5432"
     volumes:
       - psst-dev-db:/var/lib/postgresql
       - ./initdb:/docker-entrypoint-initdb.d:ro

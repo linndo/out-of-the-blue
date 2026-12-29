@@ -49,6 +49,13 @@ The app then runs at <http://localhost:5173>. In a second terminal, `pnpm seed`
 creates two sample groups and prints their invite links. Sign-in codes appear in
 the `pnpm dev` terminal.
 
+## Hosting it on your own computer
+
+`pnpm server` runs the production build with its own database, separate from any
+development data, and makes it available to every device on the same network. It
+creates a backup every night. `pnpm server restore` brings one back. The
+[operations guide](docs/betrieb.md) (in German) has the details.
+
 ## Running the checks
 
 ```sh
@@ -57,7 +64,8 @@ pnpm check
 ```
 
 `pnpm check` runs the type checker, the linter and all tests. The database has to
-be running (`pnpm db:up`).
+be running (`pnpm db:up`). The backup test starts a second, temporary database in
+Docker.
 
 ## Project structure
 
@@ -65,7 +73,8 @@ be running (`pnpm db:up`).
 apps/api            Backend: Hono, Drizzle, PostgreSQL, Better Auth
 apps/web            Frontend: React, Vite, TanStack Router and Query, Tailwind CSS
 packages/contract   Zod schemas for all inputs and outputs, all app texts
-infra               Docker Compose for development
+infra               Docker Compose for development and self-hosting
+scripts             Start scripts, backup and restore
 docs                Specification, decisions and designs
 ```
 
@@ -74,8 +83,9 @@ The documentation is in German:
 - [Specification](docs/spezifikation.md): what the app has to do and why
 - [Decisions](docs/entscheidungen.md): what was settled along the way
 - [Designs](docs/entwuerfe): colours, gift boxes and screens
+- [Operations](docs/betrieb.md): self-hosting, backup and restore
 
 ## Status
 
-The app is in development and has only been run locally so far. Before it can go
-live, it still needs email delivery and a server setup.
+The app is in development. It can be hosted on a home network. Before it can go
+live on the internet, it still needs email delivery and a public HTTPS address.

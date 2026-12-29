@@ -1,0 +1,24 @@
+# Betrieb auf dem eigenen PC (pnpm server): PostgreSQL mit den echten Daten,
+# getrennt von Entwicklung und Tests. Passwort und Port setzt scripts/server.
+name: psst-server
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: psst
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+      POSTGRES_DB: psst
+    ports:
+      # Nur auf diesem Computer erreichbar, nicht im WLAN.
+      - "127.0.0.1:${DB_PORT:?}:5432"
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      # Über das Netz statt über den Socket: Der antwortet schon beim Einrichten.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U psst -d psst"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  db:
